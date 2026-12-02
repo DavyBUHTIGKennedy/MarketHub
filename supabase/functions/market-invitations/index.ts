@@ -118,13 +118,19 @@ Deno.serve(async (req) => {
 
   const eventId = String(body.event_id || "");
   const round = body.round === "priority" ? "priority" : "remaining";
-  const baseUrl = String(body.base_url || "");
-  let parsedBase: URL;
-  try { parsedBase = new URL(baseUrl); } catch { return json({ error: "The invitation page address is invalid." }, 400); }
+  // Invitation links must always use the deployed public app URL.
+  // Never trust a browser-supplied base URL: local previews would create links
+  // that only work on the owner's computer.
   const configuredBase = Deno.env.get("MARKET_APP_BASE_URL");
-  const isLocalPreview = ["http://localhost:8000", "http://127.0.0.1:8000"].includes(parsedBase.origin);
-  if (!isLocalPreview && (!configuredBase || parsedBase.origin !== new URL(configuredBase).origin)) {
-    return json({ error: "This website address is not approved for invitation links. Configure MARKET_APP_BASE_URL first." }, 400);
+  let parsedBase: URL;
+  try {
+    if (!configuredBase) throw new Error("Missing MARKET_APP_BASE_URL");
+    parsedBase = new URL(configuredBase);
+    if (parsedBase.protocol !== "https:" || parsedBase.username || parsedBase.password) {
+      throw new Error("MARKET_APP_BASE_URL must be a public HTTPS URL");
+    }
+  } catch {
+    return json({ error: "The public invitation address is not configured correctly. Check MARKET_APP_BASE_URL." }, 500);
   }
 
   const { data: event, error: eventError } = await adminDb
