@@ -140,8 +140,7 @@
         if(button){button.disabled=true;button.textContent="Preparing links…";}
         message("Creating secure invitation links…");
         const {data,error}=await client.functions.invoke("market-invitations",{body:{
-          action:"issue",event_id:String(fd.get("event_id")),round:String(fd.get("round")),
-          base_url:new URL(".",window.location.href).toString()
+          action:"issue",event_id:String(fd.get("event_id")),round:String(fd.get("round"))
         }});
         if(button){button.disabled=false;button.textContent="Generate invitation links";}
         if(error||data?.error){message("Could not create invitations: "+(data?.error||error.message),true);return;}
